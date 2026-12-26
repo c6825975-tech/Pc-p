@@ -1,0 +1,40 @@
+name: Cloud PC
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Kitne minutes (15-300)"
+        default: "120"
+
+jobs:
+  pc:
+    runs-on: windows-latest
+    timeout-minutes: 340
+    steps:
+      - name: RustDesk install aur password
+        shell: powershell
+        env:
+          RD_PASS: ${{ secrets.RUSTDESK_PASSWORD }}
+        run: |
+          choco install rustdesk -y
+          $rd = "C:\Program Files\RustDesk\rustdesk.exe"
+          Start-Process $rd -ArgumentList "--install-service"
+          Start-Sleep -Seconds 25
+          & $rd --password $env:RD_PASS
+          Start-Sleep -Seconds 5
+
+      - name: ID dikhao
+        shell: powershell
+        run: |
+          $rd = "C:\Program Files\RustDesk\rustdesk.exe"
+          Write-Host "RUSTDESK ID:"
+          & $rd --get-id | Out-String
+
+      - name: Session chalta rakho
+        shell: powershell
+        env:
+          MINUTES: ${{ inputs.minutes }}
+        run: |
+          $end = (Get-Date).AddMinutes([int]$env:MINUTES)
+          while ((Get-Date) -lt $end) { Start-Sleep -Seconds 60 }
